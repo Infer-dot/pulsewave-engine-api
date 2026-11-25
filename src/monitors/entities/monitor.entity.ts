@@ -12,6 +12,7 @@ import {
 } from 'typeorm';
 import { Check } from './check.entity.js';
 import { Incident } from './incident.entity.js';
+import { NotificationChannel } from './notification-channel.entity.js';
 import { User } from '../../users/entities/user.entity.js';
 
 export enum MonitorType {
@@ -62,4 +63,7 @@ export class Monitor {
 
   @OneToMany(() => Incident, (incident) => incident.monitor)
   incidents: Relation<Incident>[];
+
+  @OneToMany(() => NotificationChannel, (channel) => channel.monitor)
+  notificationChannels: Relation<NotificationChannel>[];
 }
