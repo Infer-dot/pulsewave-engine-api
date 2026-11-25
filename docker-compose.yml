@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgres:18.7
+    container_name: uptime-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: uptime_monitor_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - uptime_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d uptime_monitor_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:alpine
+    container_name: uptime-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - uptime_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  uptime_pgdata:
+    driver: local
+  uptime_redisdata:
+    driver: local
