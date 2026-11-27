@@ -12,17 +12,29 @@ import { HttpCheckStrategy } from './strategies/http-check.strategy.js';
 import { ApiCheckStrategy } from './strategies/api-check.strategy.js';
 import { PingCheckStrategy } from './strategies/ping-check.strategy.js';
 import { CheckStrategyResolver } from './strategies/check-strategy.resolver.js';
-import { CHECK_QUEUE } from './constants/queue.constants.js';
+import {
+  CHECK_QUEUE,
+  NOTIFICATION_QUEUE,
+} from './constants/queue.constants.js';
 import { CheckProducerService } from './check-producer.service.js';
 import { IncidentService } from './incident.service.js';
+import { WebhookNotificationStrategy } from './strategies/webhook-notification.strategy.js';
+import { EmailNotificationStrategy } from './strategies/email-notification.strategy.js';
+import { NotificationStrategyResolver } from './strategies/notification-strategy.resolver.js';
+import { NotificationProcessor } from './notification.processor.js';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Monitor, Check, Incident, NotificationChannel]),
     AuthModule,
-    BullModule.registerQueue({
-      name: CHECK_QUEUE,
-    }),
+    BullModule.registerQueue(
+      {
+        name: CHECK_QUEUE,
+      },
+      {
+        name: NOTIFICATION_QUEUE,
+      },
+    ),
   ],
   controllers: [MonitorsController],
   providers: [
@@ -33,11 +45,16 @@ import { IncidentService } from './incident.service.js';
     PingCheckStrategy,
     CheckStrategyResolver,
     CheckProducerService,
+    WebhookNotificationStrategy,
+    EmailNotificationStrategy,
+    NotificationStrategyResolver,
+    NotificationProcessor,
   ],
   exports: [
     MonitorsService,
     IncidentService,
     CheckStrategyResolver,
+    NotificationStrategyResolver,
     CheckProducerService,
     BullModule,
     TypeOrmModule,

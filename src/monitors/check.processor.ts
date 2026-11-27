@@ -1,13 +1,20 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger, NotFoundException } from '@nestjs/common';
-import { Job } from 'bullmq';
+import { Job, Queue } from 'bullmq';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CHECK_QUEUE, CheckJobData } from './constants/queue.constants.js';
+import {
+  CHECK_QUEUE,
+  NOTIFICATION_QUEUE,
+  NOTIFICATION_JOB,
+  CheckJobData,
+  NotificationJobData,
+} from './constants/queue.constants.js';
 import { MonitorsService } from './monitors.service.js';
 import { CheckStrategyResolver } from './strategies/check-strategy.resolver.js';
 import { Check } from './entities/check.entity.js';
 import { assertSafeUrl } from './utils/ssrf-guard.js';
+import { IncidentService } from './incident.service.js';
 
 @Processor(CHECK_QUEUE, { concurrency: 5 })
 export class CheckProcessor extends WorkerHost {
@@ -16,8 +23,11 @@ export class CheckProcessor extends WorkerHost {
   constructor(
     private readonly monitorsService: MonitorsService,
     private readonly strategyResolver: CheckStrategyResolver,
+    private readonly incidentService: IncidentService,
     @InjectRepository(Check)
     private readonly checkRepository: Repository<Check>,
+    @InjectQueue(NOTIFICATION_QUEUE)
+    private readonly notificationQueue: Queue<NotificationJobData>,
   ) {
     super();
   }
@@ -38,12 +48,12 @@ export class CheckProcessor extends WorkerHost {
     }
     if (!monitor.isActive) {
       this.logger.debug(
-        `[WORKER] Monitor "${monitor.name} is paused, Skipping."`,
+        `[WORKER] Monitor "${monitor.name}" is paused. Skipping.`,
       );
       return;
     }
 
-    //Execute the check
+    // Execute the check
     await assertSafeUrl(monitor.url);
     const strategy = this.strategyResolver.resolve(monitor.type);
     const result = await strategy.execute(monitor);
@@ -61,12 +71,44 @@ export class CheckProcessor extends WorkerHost {
       this.logger.log(
         `[WORKER] Check completed for "${monitor.name}" - ${result.isUp ? 'UP' : 'DOWN'} (${result.responseTimeMs}ms, status: ${result.statusCode ?? 'N/A'})`,
       );
-    } catch (error: any) {
-      this.logger.error(
-        `[WORKER] database save failed for "${monitorId}"`,
-        error.stack,
+
+      const alert = await this.incidentService.evaluateCheckResult(
+        monitor.id,
+        result.isUp,
+        result.errorMessage ?? null,
+        result.statusCode ?? null,
+        result.responseTimeMs,
       );
-      throw error;
+
+      if (alert) {
+        try {
+          await this.notificationQueue.add(
+            NOTIFICATION_JOB,
+            {
+              monitorId: monitor.id,
+              alert,
+            },
+            {
+              removeOnComplete: true,
+              removeOnFail: 50,
+            },
+          );
+          this.logger.log(
+            `[WORKER] Enqueued ${alert.type} alert to "${NOTIFICATION_QUEUE}" for "${monitor.name}"`,
+          );
+        } catch (queueError: any) {
+          this.logger.error(
+            `[WORKER] Failed to enqueue alert to notification queue for "${monitorId}". Alert lost.`,
+            queueError.stack,
+          );
+        }
+      }
+    } catch (dbError: any) {
+      this.logger.error(
+        `[WORKER] Database save or incident evaluation failed for "${monitorId}"`,
+        dbError.stack,
+      );
+      throw dbError;
     }
   }
 }

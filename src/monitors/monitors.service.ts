@@ -1,10 +1,20 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateMonitorDto } from './dto/create-monitor.dto.js';
 import { UpdateMonitorDto } from './dto/update-monitor.dto.js';
+import { CreateNotificationChannelDto } from './dto/create-notification-channel.dto.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Monitor } from './entities/monitor.entity.js';
 import { Check } from './entities/check.entity.js';
-import { Repository } from 'typeorm';
+import {
+  NotificationChannel,
+  NotificationType,
+} from './entities/notification-channel.entity.js';
+import { QueryFailedError, Repository } from 'typeorm';
 import { CheckStrategyResolver } from './strategies/check-strategy.resolver.js';
 import { assertSafeUrl } from './utils/ssrf-guard.js';
 import { CheckProducerService } from './check-producer.service.js';
@@ -16,6 +26,8 @@ export class MonitorsService {
     private readonly monitorRepository: Repository<Monitor>,
     @InjectRepository(Check)
     private readonly checkRepository: Repository<Check>,
+    @InjectRepository(NotificationChannel)
+    private readonly notificationChannelRepository: Repository<NotificationChannel>,
     private readonly strategyResolver: CheckStrategyResolver,
     private readonly checkProducer: CheckProducerService,
   ) {}
@@ -132,5 +144,76 @@ export class MonitorsService {
       order: { checkedAt: 'DESC' },
       take: safeLimit,
     });
+  }
+
+  // 🚀 Step 6.5: Create notification channel for a monitor (with SSRF guard on Webhooks)
+  async createNotificationChannel(
+    monitorId: string,
+    userId: string,
+    dto: CreateNotificationChannelDto,
+  ): Promise<NotificationChannel> {
+    const monitor = await this.findOne(monitorId, userId);
+
+    // 🛡️ SSRF Guard: Prevent Stored SSRF when registering Webhook destinations
+    if (dto.type === NotificationType.WEBHOOK) {
+      await assertSafeUrl(dto.destination);
+    }
+
+    const channel = this.notificationChannelRepository.create({
+      type: dto.type,
+      destination: dto.destination,
+      monitor,
+    });
+
+    try {
+      return await this.notificationChannelRepository.save(channel);
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        (error as any).code === '23505'
+      ) {
+        throw new ConflictException(
+          'This notification channel is already configured for this monitor',
+        );
+      }
+      throw new InternalServerErrorException(
+        'Failed to create notification channel',
+      );
+    }
+  }
+
+  // 🚀 Step 6.5: List notification channels for a monitor
+  async getNotificationChannels(
+    monitorId: string,
+    userId: string,
+  ): Promise<NotificationChannel[]> {
+    await this.findOne(monitorId, userId);
+
+    return await this.notificationChannelRepository.find({
+      where: { monitor: { id: monitorId } },
+      order: { createdAt: 'DESC' },
+    });
+  }
+
+  // 🚀 Step 6.5: Remove a notification channel from a monitor
+  async removeNotificationChannel(
+    monitorId: string,
+    channelId: string,
+    userId: string,
+  ): Promise<{ message: string }> {
+    await this.findOne(monitorId, userId);
+
+    const channel = await this.notificationChannelRepository.findOne({
+      where: { id: channelId, monitor: { id: monitorId } },
+    });
+
+    if (!channel) {
+      throw new NotFoundException(
+        `Notification channel with ID "${channelId}" not found for this monitor`,
+      );
+    }
+
+    await this.notificationChannelRepository.remove(channel);
+    return { message: 'Notification channel deleted successfully' };
   }
 }
