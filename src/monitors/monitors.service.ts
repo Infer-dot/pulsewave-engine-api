@@ -2,8 +2,11 @@ import {
   ConflictException,
   Injectable,
   InternalServerErrorException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
 import { CreateMonitorDto } from './dto/create-monitor.dto.js';
 import { UpdateMonitorDto } from './dto/update-monitor.dto.js';
 import { CreateNotificationChannelDto } from './dto/create-notification-channel.dto.js';
@@ -18,9 +21,17 @@ import { QueryFailedError, Repository } from 'typeorm';
 import { CheckStrategyResolver } from './strategies/check-strategy.resolver.js';
 import { assertSafeUrl } from './utils/ssrf-guard.js';
 import { CheckProducerService } from './check-producer.service.js';
+import { IncidentService } from './incident.service.js';
+import {
+  NOTIFICATION_JOB,
+  NOTIFICATION_QUEUE,
+  NotificationJobData,
+} from './constants/queue.constants.js';
 
 @Injectable()
 export class MonitorsService {
+  private readonly logger = new Logger(MonitorsService.name);
+
   constructor(
     @InjectRepository(Monitor)
     private readonly monitorRepository: Repository<Monitor>,
@@ -30,6 +41,9 @@ export class MonitorsService {
     private readonly notificationChannelRepository: Repository<NotificationChannel>,
     private readonly strategyResolver: CheckStrategyResolver,
     private readonly checkProducer: CheckProducerService,
+    private readonly incidentService: IncidentService,
+    @InjectQueue(NOTIFICATION_QUEUE)
+    private readonly notificationQueue: Queue<NotificationJobData>,
   ) {}
 
   // 1. Create monitor scoped to authenticated user
@@ -126,7 +140,41 @@ export class MonitorsService {
       errorMessage: result.errorMessage,
     });
 
-    return await this.checkRepository.save(check);
+    const savedCheck = await this.checkRepository.save(check);
+
+    const alert = await this.incidentService.evaluateCheckResult(
+      monitor.id,
+      result.isUp,
+      result.errorMessage ?? null,
+      result.statusCode ?? null,
+      result.responseTimeMs,
+    );
+
+    if (alert) {
+      try {
+        await this.notificationQueue.add(
+          NOTIFICATION_JOB,
+          {
+            monitorId: monitor.id,
+            alert,
+          },
+          {
+            removeOnComplete: true,
+            removeOnFail: 50,
+          },
+        );
+        this.logger.log(
+          `[ON-DEMAND] Enqueued ${alert.type} alert to "${NOTIFICATION_QUEUE}" for "${monitor.name}"`,
+        );
+      } catch (queueError: any) {
+        this.logger.error(
+          `[ON-DEMAND] Failed to enqueue alert for "${monitor.id}"`,
+          queueError.stack,
+        );
+      }
+    }
+
+    return savedCheck;
   }
 
   // 7. Get recent check history for a monitor (uses composite B-Tree index)
