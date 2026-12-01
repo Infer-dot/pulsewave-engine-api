@@ -1,3 +1,4 @@
+import net from 'node:net';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { ValidationPipe } from '@nestjs/common';
@@ -6,6 +7,11 @@ import helmet from 'helmet';
 import { ConfigService } from '@nestjs/config';
 
 async function bootstrap() {
+  // Prevent Node's 250ms Happy Eyeballs per-IP timeout from prematurely failing high-RTT targets
+  if (typeof net.setDefaultAutoSelectFamilyAttemptTimeout === 'function') {
+    net.setDefaultAutoSelectFamilyAttemptTimeout(2000);
+  }
+
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
 
