@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Monitor, MonitorType } from '../entities/monitor.entity.js';
 import { CheckResult, CheckStrategy } from './check-strategy.interface.js';
+import { formatFetchError } from '../utils/fetch-error.js';
 
 @Injectable()
 export class PingCheckStrategy implements CheckStrategy {
@@ -45,7 +46,7 @@ export class PingCheckStrategy implements CheckStrategy {
         isUp: false,
         errorMessage: isTimeout
           ? `Ping timed out after ${timeoutMs}ms`
-          : error.message || 'Host is unreachable',
+          : formatFetchError(error, 'Host is unreachable'),
       };
     } finally {
       clearTimeout(timeoutId);

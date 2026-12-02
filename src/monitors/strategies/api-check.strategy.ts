@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Monitor, MonitorType } from '../entities/monitor.entity.js';
 import { CheckResult, CheckStrategy } from './check-strategy.interface.js';
+import { formatFetchError } from '../utils/fetch-error.js';
 
 @Injectable()
 export class ApiCheckStrategy implements CheckStrategy {
@@ -46,7 +47,7 @@ export class ApiCheckStrategy implements CheckStrategy {
         isUp: false,
         errorMessage: isTimeout
           ? `API request timed out after ${timeoutMs}ms`
-          : error.message || 'API request failed',
+          : formatFetchError(error, 'API request failed'),
       };
     } finally {
       clearTimeout(timeoutId);
