@@ -6,6 +6,7 @@ import {
 } from '../entities/notification-channel.entity.js';
 import { AlertPayload } from '../incident.service.js';
 import { assertSafeUrl } from '../utils/ssrf-guard.js';
+import { formatFetchError } from '../utils/fetch-error.js';
 
 @Injectable()
 export class WebhookNotificationStrategy implements NotificationStrategy {
@@ -74,7 +75,9 @@ export class WebhookNotificationStrategy implements NotificationStrategy {
           `Webhook request timed out after 5000ms: ${channel.destination}`,
         );
       }
-      throw err;
+      throw new Error(formatFetchError(err, 'Webhook delivery failed'), {
+        cause: err,
+      });
     } finally {
       clearTimeout(timeoutId);
     }

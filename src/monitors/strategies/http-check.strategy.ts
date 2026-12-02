@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Monitor, MonitorType } from '../entities/monitor.entity.js';
 import { CheckResult, CheckStrategy } from './check-strategy.interface.js';
+import { formatFetchError } from '../utils/fetch-error.js';
 
 @Injectable()
 export class HttpCheckStrategy implements CheckStrategy {
@@ -43,7 +44,7 @@ export class HttpCheckStrategy implements CheckStrategy {
         isUp: false,
         errorMessage: isTimeout
           ? `Request timed out after ${timeoutMs}ms`
-          : error.message || 'Network connection failed',
+          : formatFetchError(error, 'Network connection failed'),
       };
     } finally {
       clearTimeout(timeoutId);
