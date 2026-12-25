@@ -1,114 +1,198 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+<div align="center">
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+# 📡 PulseWave Engine API
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+**Production-grade, self-hosted uptime, latency and incident monitoring backend.**
 
-## Description
+[**Live API**](https://pulsewave-engine-api.onrender.com) · [**Swagger Docs**](https://pulsewave-engine-api.onrender.com/api/docs)
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![NestJS](https://img.shields.io/badge/NestJS-12_(ESM)-E0234E?style=for-the-badge&logo=nestjs&logoColor=white)
+![Bun](https://img.shields.io/badge/Bun-runtime-000000?style=for-the-badge&logo=bun&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-24-5FA04E?style=for-the-badge&logo=nodedotjs&logoColor=white)
 
-## Project setup
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![TypeORM](https://img.shields.io/badge/TypeORM-ORM-FE0803?style=flat-square&logo=typeorm&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-ioredis-FF4438?style=flat-square&logo=redis&logoColor=white)
+![BullMQ](https://img.shields.io/badge/BullMQ-6-CB3837?style=flat-square)
+![Passport](https://img.shields.io/badge/Passport-JWT-34E27A?style=flat-square&logo=passport&logoColor=black)
+![bcrypt](https://img.shields.io/badge/bcrypt-hashing-4A4A4A?style=flat-square)
+![Swagger](https://img.shields.io/badge/Swagger-OpenAPI-85EA2D?style=flat-square&logo=swagger&logoColor=black)
+![Helmet](https://img.shields.io/badge/Helmet-security-4A4A4A?style=flat-square)
+![Nodemailer](https://img.shields.io/badge/Nodemailer-SMTP-22B573?style=flat-square)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
 
-```bash
-$ bun install
+![Render](https://img.shields.io/badge/Render-API_%26_Worker-000000?style=flat-square&logo=render&logoColor=white)
+![Neon](https://img.shields.io/badge/Neon-Serverless_Postgres-00E599?style=flat-square)
+![Upstash](https://img.shields.io/badge/Upstash-Serverless_Redis-00E9A3?style=flat-square&logo=upstash&logoColor=black)
+
+![Stars](https://img.shields.io/github/stars/Infer-dot/pulsewave-engine-api?style=flat-square)
+![Forks](https://img.shields.io/github/forks/Infer-dot/pulsewave-engine-api?style=flat-square)
+![Issues](https://img.shields.io/github/issues/Infer-dot/pulsewave-engine-api?style=flat-square)
+![Pull Requests](https://img.shields.io/github/issues-pr/Infer-dot/pulsewave-engine-api?style=flat-square)
+![Last Commit](https://img.shields.io/github/last-commit/Infer-dot/pulsewave-engine-api?style=flat-square)
+
+</div>
+
+---
+
+PulseWave Engine API is built with NestJS (ESM), TypeScript, PostgreSQL (TypeORM), Redis and BullMQ. It runs recurring health checks, tracks incidents through a transactional state machine and dispatches alerts asynchronously.
+
+## ✨ Key Features
+
+### Monitoring
+- **Multi-strategy health checks:** `HTTP`, `API` and `PING`, implemented with the Strategy Pattern and an O(1) `Map` resolver.
+- **Autonomous scheduling:** recurring checks run on BullMQ (`check-queue`), with a standalone `worker.ts` entrypoint.
+- **Self-healing bootstrap:** Redis schedules are synced from PostgreSQL on startup.
+
+### Incidents and Alerting
+- **ACID incident state machine:** `HEALTHY → SUSPECTED_DOWN → CONFIRMED_DOWN → RESOLVED`, using `SELECT ... FOR UPDATE` pessimistic row locking.
+- **Noise control:** 3-strike false-alarm filtering and alert fatigue throttling.
+- **Decoupled dispatch:** a second queue (`notification-queue`) with per-channel error isolation.
+- **Pluggable channels:**
+  - `WEBHOOK` for Discord, Slack or generic JSON, with a 5s `AbortController` timeout and socket cleanup.
+  - `EMAIL` via Nodemailer, with a local `[MOCK EMAIL]` fallback when `SMTP_HOST` is unset.
+
+### Security and Reliability
+- **Authentication and authorization:** JWT auth, bcrypt password hashing and strict owner-scoped access.
+- **Input and HTTP hardening:** global `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`), conditional DTO validation and Helmet.
+- **SSRF protection:** `assertSafeUrl` guards monitor URLs and webhook destinations.
+- **Duplicate prevention:** handling of PostgreSQL `23505` unique-constraint violations.
+- **Network tuning:** Node Happy Eyeballs timeout set to `2000ms`.
+- **Clear diagnostics:** `fetch()` errors are unwrapped to expose `ETIMEDOUT`, `ENETUNREACH` and `ENOTFOUND`.
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart TD
+    Client["Client / Swagger UI"] --> API["NestJS API<br/>JWT · Monitors · Incidents"]
+    API --> DB[("PostgreSQL")]
+    API --> CQ["check-queue<br/>BullMQ / Redis"]
+    CQ --> CP["CheckProcessor"]
+    CP --> IS["IncidentService<br/>ACID transaction"]
+    IS <--> DB
+    IS --> NQ["notification-queue<br/>BullMQ / Redis"]
+    NQ --> NP["NotificationProcessor"]
+    NP --> WH["Webhook strategy"]
+    NP --> EM["Email strategy"]
 ```
 
-## Compile and run the project
+## 🔌 API Endpoints
+
+Full request and response schemas are available in the [Swagger docs](https://pulsewave-engine-api.onrender.com/api/docs).
+
+| Group | Method | Endpoint | Description |
+|---|---|---|---|
+| Health | `GET` | `/` | Health check |
+| Docs | `GET` | `/api/docs` | Swagger UI |
+| Auth | `POST` | `/auth/register` | Register an account |
+| Auth | `POST` | `/auth/login` | Log in |
+| Users | `POST` | `/users` | Create a user |
+| Users | `GET` | `/users` | List users |
+| Users | `GET` | `/users/me` | Get the current user |
+| Users | `GET` | `/users/:id` | Get a user |
+| Users | `PATCH` | `/users/:id` | Update a user |
+| Users | `DELETE` | `/users/:id` | Delete a user |
+| Monitors | `POST` | `/monitors` | Create a monitor |
+| Monitors | `GET` | `/monitors` | List monitors |
+| Monitors | `GET` | `/monitors/:id` | Get a monitor |
+| Monitors | `PATCH` | `/monitors/:id` | Update a monitor |
+| Monitors | `DELETE` | `/monitors/:id` | Delete a monitor |
+| Checks | `POST` | `/monitors/:id/check` | Run a check |
+| Checks | `GET` | `/monitors/:id/checks` | List check results |
+| Incidents | `GET` | `/monitors/:id/incidents` | List incidents |
+| Notifications | `POST` | `/monitors/:id/notifications` | Add a channel |
+| Notifications | `GET` | `/monitors/:id/notifications` | List channels |
+| Notifications | `DELETE` | `/monitors/:id/notifications/:channelId` | Remove a channel |
+
+## 🚀 Local Quickstart
+
+### Prerequisites
+- [Bun](https://bun.sh)
+- [Docker and Docker Compose](https://docs.docker.com/compose/)
+
+### Setup
 
 ```bash
-# development
-$ bun run start
+# 1. Clone the repository
+git clone https://github.com/Infer-dot/pulsewave-engine-api.git
+cd pulsewave-engine-api
 
-# watch mode
-$ bun run start:dev
+# 2. Install dependencies
+bun install
 
-# production mode
-$ bun run start:prod
+# 3. Configure the environment (local defaults match docker-compose.yml)
+cp .env.example .env
+
+# 4. Start uptime-postgres (5432) and uptime-redis (6379)
+docker compose up -d
+
+# 5. Start the development server
+bun run start:dev
 ```
 
-## Run tests
+Swagger is then available at `http://localhost:3000/api/docs`.
 
-```bash
-# unit tests
-$ bun run test
+### Other Scripts
 
-# e2e tests
-$ bun run test:e2e
+| Command | Purpose |
+|---|---|
+| `bun run build` | Build for production |
+| `bun run start:prod` | Run the production build |
+| `bun run lint` | Lint the codebase |
 
-# test coverage
-$ bun run test:cov
-```
+## ⚙️ Environment Variables
 
-## Deployment
+### Core and Development
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+| Variable | Description |
+|---|---|
+| `PORT` | API server port |
+| `NODE_ENV` | Runtime environment |
+| `DB_HOST` | PostgreSQL host |
+| `DB_PORT` | PostgreSQL port |
+| `DB_USERNAME` | PostgreSQL username |
+| `DB_PASSWORD` | PostgreSQL password |
+| `DB_NAME` | PostgreSQL database name |
+| `JWT_SECRET` | Secret used to sign JWTs |
+| `JWT_EXPIRES_IN` | JWT lifetime |
+| `REDIS_HOST` | Redis host |
+| `REDIS_PORT` | Redis port |
+| `REDIS_PASSWORD` | Redis password |
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### Production
 
-```bash
-$ bun install -g @nestjs/mau
-$ mau deploy
-```
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | Neon PostgreSQL connection string |
+| `REDIS_URL` | Upstash TCP connection string (`rediss://`) |
+| `CORS_ORIGIN` | Allowed CORS origin |
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+### SMTP (Optional)
 
-## Observability
+| Variable | Description |
+|---|---|
+| `SMTP_HOST` | SMTP server host. If unset, emails are mocked |
+| `SMTP_PORT` | SMTP server port |
+| `SMTP_SECURE` | Whether to use a secure connection |
+| `SMTP_USER` | SMTP username |
+| `SMTP_PASS` | SMTP password |
+| `SMTP_FROM` | Sender address |
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+## 🗺️ Roadmap
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+- [x] Phases 0–6
+- [ ] Phase 7: Real-time updates (WebSockets / SSE) *(next)*
+- [ ] Phase 8: Public status pages and multi-tenancy
+- [ ] Pre-deployment hardening: Vitest tests
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
+## 🤝 Contributing
 
-## Resources
+1. Fork [`Infer-dot/pulsewave-engine-api`](https://github.com/Infer-dot/pulsewave-engine-api).
+2. Create a feature branch: `git checkout -b feature/your-feature`
+3. Commit and push your changes.
+4. Open a pull request into `main`.
 
-Check out a few resources that may come in handy when working with NestJS:
+## 📄 License
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observer](https://observer.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+A license file is pending. The project is currently marked `UNLICENSED` in `package.json`.
